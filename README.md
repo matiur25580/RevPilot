@@ -1,26 +1,23 @@
 # RevPilot
 
-Revenue operations platform for subscription businesses, connecting subscription lifecycle, billing operations, renewals, retention signals and revenue intelligence.
+Revenue operations workspace for subscription businesses.
 
-## Milestone 1: Enterprise foundation
-- React + TypeScript + Vite web application
-- Node.js + Express + TypeScript API
-- MongoDB/Mongoose connection lifecycle
-- Zod environment validation and redacted Pino logging
-- Helmet, CORS, bounded JSON requests and centralized errors
-- Liveness/readiness endpoint foundation and API tests
-- Dockerfiles, Docker Compose and GitHub Actions CI
+## Milestone 1 — foundation
+React + TypeScript + Vite, Express + TypeScript, MongoDB/Mongoose, validated configuration, structured logs, security middleware, Docker and CI.
 
-## Quick start
-1. Copy `.env.example` to `.env`.
-2. Run `npm install`.
-3. Start MongoDB locally or use `docker compose up -d mongo`.
-4. Run `npm run dev`.
+## Milestone 2 — revenue operations
+- Organization registration, login and active membership-based tenant authorization.
+- Owner, admin, finance, sales and viewer role boundaries.
+- Tenant-scoped plans, subscriptions, invoices, payment event references and audit events.
+- Subscription lifecycle transition validation and paginated lists.
+- Integer minor-unit money values and currency-separated revenue summaries.
+- No client-supplied organization identifier is used to select tenant records.
 
-API liveness: `GET /api/health/live`.
+## Local setup
+Copy .env.example to .env, configure a strong JWT_ACCESS_SECRET, run npm install, start MongoDB, then npm run dev.
 
 ## Validation
-Run `npm run typecheck`, `npm test`, and `npm run build`.
+npm run typecheck, npm test, npm run build.
 
-## Product integrity
-The UI is a foundation preview and does not contain live billing, subscription or financial metrics. Authentication, tenant isolation and revenue domain workflows are reserved for Milestone 2. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## Scope limitations
+Payment capture, provider webhooks/signature verification, accounting exports, tax calculations, dunning automation, refresh-token rotation and forecast models are not implemented. The mark-paid endpoint is an internal operational action, not proof of settlement by a payment provider.

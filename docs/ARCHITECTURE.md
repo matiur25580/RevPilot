@@ -1,18 +1,16 @@
 # RevPilot architecture
 
-## Milestone 1 boundary
-This milestone establishes a TypeScript monorepo, Express API, React workspace shell, configuration validation, structured logging, database connection lifecycle, container definitions and CI validation.
+## Tenant boundary
+Authenticated access tokens identify user and organization. Every organization resource query includes the organization ID resolved from the verified token and an active membership lookup. Client-supplied organization IDs are not trusted for resource access.
 
-## Planned domain boundaries
-- Identity and organizations: users, tenant membership, role grants and sessions.
-- Subscription operations: products/plans, subscriptions, lifecycle events and renewals.
-- Billing operations: invoices, payment status and reconciliation references.
-- Revenue intelligence: recurring revenue snapshots, churn signals and forecast assumptions.
+## Identity and authorization
+Passwords are scrypt-hashed with per-password random salts. Access tokens are short-lived HMAC-SHA256 signed tokens. Membership roles gate financial write operations. For production, replace the development JWT fallback with a managed secret and add refresh-token rotation, MFA and account recovery.
 
-## Data integrity principles
-- Tenant ownership must be resolved from authenticated membership, never trusted from a client-supplied organization identifier.
-- Money values should use integer minor units with an explicit ISO currency code.
-- Financial events should be append-only or versioned; derived metrics must retain calculation windows and source provenance.
-- Integrations and payment processing require explicit provider boundaries and idempotency controls.
+## Revenue domain
+Plans define amount in integer minor units, ISO currency and monthly/yearly interval. Subscriptions carry lifecycle status and a plan reference. Invoices snapshot amount and currency. Payment event references have a tenant/provider/event unique index. Audit records capture operational changes.
 
-No subscription, invoice, payment, ARR or churn data is fabricated in this foundation.
+## Financial integrity
+Amounts remain integer minor units. Revenue summary groups by currency and does not mix currencies or annualize monthly amounts. It is a recorded-data snapshot, not GAAP/IFRS revenue recognition, a forecast, or externally reconciled cash.
+
+## Integration boundary
+No card data is stored and no external payment provider is called. Provider settlement requires verified webhooks, signature validation, idempotency, reconciliation and secret management before production use.
