@@ -21,3 +21,11 @@ npm run typecheck, npm test, npm run build.
 
 ## Scope limitations
 Payment capture, provider webhooks/signature verification, accounting exports, tax calculations, dunning automation, refresh-token rotation and forecast models are not implemented. The mark-paid endpoint is an internal operational action, not proof of settlement by a payment provider.
+
+## Milestone 3 — collections and renewal operations
+
+- Tenant-scoped collection cases linked to open invoices, with priority, next-action dates, contact notes and lifecycle states.
+- Invoice aging buckets use UTC calendar days and are derived from due dates; cases retain invoice amount/currency snapshots.
+- Collection activity and status changes are audit logged; case uniqueness is enforced per tenant and invoice.
+- Schedule subscription renewal dates, review the next 90 days, and record renewed or non-renewing outcomes.
+- No email/SMS delivery, automated payment retry, provider settlement or automatic renewal charge is claimed.
