@@ -24,3 +24,11 @@ No card data is stored and no external payment provider is called. Provider sett
 - `PATCH /subscriptions/:id/renewal` — update `renewalAt` and renewal status (pending, renewed, non_renewing).
 - Writes are restricted to owner/admin/finance/sales and use the authenticated tenant, never a client organization ID. All mutations create audit events.
 - Collection notes and renewal records are internal workflow data. The platform does not send reminders, initiate charges, or claim payment settlement.
+
+## Revenue intelligence — Milestone 4
+
+- `GET /revenue/intelligence` — return up to 500 tenant subscriptions (trialing, active, past due) with deterministic risk score, risk level and factor explanations. Model version: `deterministic-retention-v1`.
+- `GET /revenue/forecast?months=6&retentionRate=0.95` — project current active subscription MRR for 1–12 months using a 0.50–1.00 constant monthly retention assumption. Yearly plan values are normalized to monthly minor units. Results are separated by currency.
+- Risk factors: past-due status, trial status, overdue open invoices, active collection case state, and renewal date within 60 days. The score is capped at 100 and categorized as low/medium/high/critical.
+- Forecast assumes no new sales or expansion and applies the selected retention factor each month. It is an operational scenario, not GAAP/IFRS recognized revenue, a guarantee, or financial advice.
+- Both endpoints derive tenant scope from authenticated membership; no client organization identifier is accepted.

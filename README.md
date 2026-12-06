@@ -29,3 +29,11 @@ Payment capture, provider webhooks/signature verification, accounting exports, t
 - Collection activity and status changes are audit logged; case uniqueness is enforced per tenant and invoice.
 - Schedule subscription renewal dates, review the next 90 days, and record renewed or non-renewing outcomes.
 - No email/SMS delivery, automated payment retry, provider settlement or automatic renewal charge is claimed.
+
+## Milestone 4 — revenue intelligence and retention signals
+
+- Generate explainable tenant-scoped retention-risk scores from subscription status, overdue open invoices, collection case state and scheduled renewal proximity.
+- Display factor-level score explanations and prioritize high-risk subscriptions.
+- Model a six-month recurring-revenue scenario from current active subscription MRR, normalizing annual plans to monthly equivalents and keeping currencies separate.
+- Allow a bounded monthly retention assumption (50%–100%) and disclose the model's assumptions and limitations.
+- Scores are deterministic heuristics, not trained AI or guaranteed churn predictions. Scenarios are not recognized revenue, financial advice or a forecast guarantee.
