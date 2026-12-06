@@ -1,0 +1,3 @@
+export type AgingBucket="not_overdue"|"1_7_days"|"8_30_days"|"31_plus_days";
+export function classifyAging(dueAt:Date|null|undefined,now:Date):{daysOverdue:number;bucket:AgingBucket}{if(!dueAt)return {daysOverdue:0,bucket:"not_overdue"};const day=(d:Date)=>Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());const daysOverdue=Math.max(0,Math.floor((day(now)-day(dueAt))/86400000));return {daysOverdue,bucket:daysOverdue===0?"not_overdue":daysOverdue<=7?"1_7_days":daysOverdue<=30?"8_30_days":"31_plus_days"};}
+export function withinRenewalWindow(renewalAt:Date|null|undefined,now:Date,windowDays:number){return !!renewalAt&&renewalAt.getTime()>=now.getTime()&&renewalAt.getTime()<=now.getTime()+windowDays*86400000;}
