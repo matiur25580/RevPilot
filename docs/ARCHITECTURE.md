@@ -13,7 +13,7 @@ Plans define amount in integer minor units, ISO currency and monthly/yearly inte
 Amounts remain integer minor units. Revenue summary groups by currency and does not mix currencies or annualize monthly amounts. It is a recorded-data snapshot, not GAAP/IFRS revenue recognition, a forecast, or externally reconciled cash.
 
 ## Integration boundary
-No card data is stored and no external payment provider is called. Provider settlement requires verified webhooks, signature validation, idempotency, reconciliation and secret management before production use.
+No card data is stored and no outbound payment-provider API is called. Stripe invoice-paid webhook ingestion is available at `POST /api/webhooks/stripe`; it verifies the raw-body HMAC signature and timestamp before parsing. Signed metadata maps the event to a tenant and invoice, and the provider amount/currency must match the stored invoice before an open invoice can be marked paid. Event IDs are idempotent per tenant/provider, and mismatched events are retained for reconciliation. Configure `STRIPE_WEBHOOK_SECRET` from a managed secret store. This does not create checkout sessions, prove bank settlement, or replace independent provider-ledger and cash reconciliation.
 
 ## Collections and renewal operations — Milestone 3
 
@@ -51,3 +51,15 @@ No card data is stored and no external payment provider is called. Provider sett
 - Results sort by `createdAt DESC, _id DESC`; page size is bounded at 100. Provider filtering is exact-match.
 - Added compound indexes for tenant/time and tenant/invoice/time event review.
 - This endpoint compares internal event references with current invoice records only. It does not validate webhook signatures, establish provider settlement, or reconcile against an external provider ledger. The current mark-paid workflow remains an internal operation.
+
+
+## Signed payment webhooks — Milestone 7
+
+- The Stripe webhook route is mounted before the JSON body parser so signature verification uses the exact raw bytes received by Express. Request bodies are capped at 256 KiB.
+- `Stripe-Signature` parsing requires one timestamp and at least one `v1` signature. HMAC-SHA256 comparison is constant-time and signatures outside a five-minute window are rejected.
+- Only `invoice.paid` is processed. Other valid signed event types are acknowledged and ignored.
+- The signed invoice metadata must contain valid `revpilotOrganizationId` and `revpilotInvoiceId` values. The invoice is queried using both identifiers; no browser/client organization context is trusted.
+- Payment events persist provider amount and currency. The invoice is updated only when both match the tenant invoice. Amount/currency mismatches are retained as payment events, audited and exposed as distinct reconciliation states.
+- A unique tenant/provider/event index and raw-payload digest make identical retries idempotent; reuse of an event ID with different content is rejected.
+- Configure `STRIPE_WEBHOOK_SECRET` through runtime secret injection. An unset secret disables processing with `503 WEBHOOK_NOT_CONFIGURED`.
+- This implementation is limited to signed Stripe invoice-paid notifications. It does not create payment sessions, call provider APIs, or establish bank settlement.

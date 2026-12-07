@@ -20,7 +20,7 @@ Copy .env.example to .env, configure a strong JWT_ACCESS_SECRET, run npm install
 npm run typecheck, npm test, npm run build.
 
 ## Scope limitations
-Payment capture, provider webhooks/signature verification, accounting exports, tax calculations, dunning automation, refresh-token rotation and forecast models are not implemented. The mark-paid endpoint is an internal operational action, not proof of settlement by a payment provider.
+Provider checkout/session creation, provider API calls, accounting exports, tax calculations, automated dunning, and bank-settlement confirmation are not implemented. Stripe invoice-paid webhooks are accepted only when signed with the configured endpoint secret; they update matching tenant invoices after amount/currency checks. The internal mark-paid endpoint remains an operational action, not proof of settlement by a payment provider.
 
 ## Milestone 3 — collections and renewal operations
 
@@ -58,6 +58,18 @@ Payment capture, provider webhooks/signature verification, accounting exports, t
 
 
 ---
+
+## Milestone 7 — signed Stripe payment webhooks and idempotent reconciliation
+
+- Accept Stripe `invoice.paid` events on `POST /api/webhooks/stripe` using the unmodified raw request body and the `stripe-signature` header.
+- Verify HMAC-SHA256 signatures with the configured `STRIPE_WEBHOOK_SECRET`, constant-time comparison, and a five-minute timestamp tolerance. Invalid signatures are rejected before parsing or processing.
+- Resolve tenant and invoice context from signed event metadata (`revpilotOrganizationId`, `revpilotInvoiceId`), then require the invoice to belong to that organization.
+- Enforce event idempotency using the tenant/provider/event unique key and a payload digest. Replayed identical events do not create duplicate payment records; conflicting replays return a conflict.
+- Record provider-reported amount and currency. Only mark an open invoice paid when both exactly match its stored amount and currency; mismatches remain visible in reconciliation for investigation.
+- Ignore unrelated signed event types with a successful acknowledgement. Missing tenant invoice references are not recorded as successful payments.
+- Audit successful webhook payment updates and amount/currency mismatches.
+- Configure `STRIPE_WEBHOOK_SECRET` from Stripe's endpoint signing secret in the runtime secret manager. Leave it unset to disable webhook processing (the endpoint returns a configuration error).
+- This integration does not create Stripe checkout sessions, call Stripe APIs, verify bank settlement, or replace independent cash reconciliation.
 
 ## Enterprise project guide
 
