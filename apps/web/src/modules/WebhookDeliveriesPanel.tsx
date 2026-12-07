@@ -8,7 +8,7 @@ export default function WebhookDeliveriesPanel({token}:{token:string}){
  async function load(){if(!token)return;setLoading(true);setError("");try{const query=new URLSearchParams({page:String(page),limit:String(limit)});if(status)query.set("status",status);const response=await fetch(API+"/webhooks/deliveries?"+query.toString(),{headers:{Authorization:"Bearer "+token}});const data=await response.json();if(!response.ok)throw new Error(data.error?.message??"Unable to load webhook deliveries");setItems(data.items??[]);setTotal(data.total??0);}catch(e){setError(e instanceof Error?e.message:"Unable to load webhook deliveries");}finally{setLoading(false);}}
  useEffect(()=>{void load();},[token,page,status]);
  if(!token)return null;
- return <section className="webhook-panel">
+ return <section className="webhook-panel" id="webhooks">
   <div className="webhook-heading"><div><h2>Webhook delivery operations</h2><p>Tenant-scoped delivery history, processing attempts and reconciliation outcomes. Raw webhook payloads are not retained.</p></div><button className="secondary" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
   <div className="webhook-controls"><label>Delivery status<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All statuses</option><option value="processing">Processing</option><option value="processed">Processed</option><option value="mismatch">Mismatch</option><option value="not_applied">Not applied</option><option value="failed">Failed</option></select></label><span>{total} deliveries</span></div>
   {error&&<p className="audit-error">{error}</p>}
