@@ -23,7 +23,11 @@ router.get("/audit",auth,roles("owner","admin","finance"),wrap(async(q,s)=>{
  if(typeof q.query.action==="string"&&q.query.action.trim())filter.action=q.query.action.trim().slice(0,100);
  if(typeof q.query.entityType==="string"&&q.query.entityType.trim())filter.entityType=q.query.entityType.trim().slice(0,80);
  if(typeof q.query.entityId==="string"&&q.query.entityId.trim())filter.entityId=q.query.entityId.trim().slice(0,120);
- if(typeof q.query.actorId==="string"&&q.query.actorId.trim())filter.actorId=q.query.actorId.trim();
+ if(typeof q.query.actorId==="string"&&q.query.actorId.trim()){
+  const actorId=q.query.actorId.trim();
+  if(!/^[a-f0-9]{24}$/i.test(actorId))return s.status(400).json({error:{code:"INVALID_ACTOR_ID",message:"actorId must be a valid object identifier"}});
+  filter.actorId=actorId;
+ }
  if(from||to)filter.createdAt={...(from?{$gte:from}:{}),...(to?{$lte:to}:{})};
  const [items,total]=await Promise.all([AuditEvent.find(filter).sort({createdAt:-1,_id:-1}).skip(skip).limit(limit).lean(),AuditEvent.countDocuments(filter)]);
  return s.json({items,total,page,limit});
