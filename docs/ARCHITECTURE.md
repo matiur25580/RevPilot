@@ -42,3 +42,12 @@ No card data is stored and no external payment provider is called. Provider sett
 - Results sort by `createdAt DESC, _id DESC` and return `items,total,page,limit`.
 - Compound indexes support tenant/time and tenant/entity/time queries. The UI exports only the current page to CSV.
 - Existing audit writes remain append-only through the application API; this is not a database-level tamper-proof ledger or legal certification.
+
+
+## Payment event reconciliation — Milestone 6
+
+- `GET /reconciliation/events?page=1&limit=20&provider=stripe&state=matched` — finance/admin/owner-only, tenant-scoped read-only review of stored payment event references.
+- Supported states: `matched`, `invoice_not_found`, and `invoice_not_paid`. Invoice lookups always include the authenticated organization ID.
+- Results sort by `createdAt DESC, _id DESC`; page size is bounded at 100. Provider filtering is exact-match.
+- Added compound indexes for tenant/time and tenant/invoice/time event review.
+- This endpoint compares internal event references with current invoice records only. It does not validate webhook signatures, establish provider settlement, or reconcile against an external provider ledger. The current mark-paid workflow remains an internal operation.
