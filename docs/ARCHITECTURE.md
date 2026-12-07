@@ -36,7 +36,7 @@ No card data is stored and no external payment provider is called. Provider sett
 
 ## Audit trail and financial governance — Milestone 5
 
-- `GET /audit?page=1&limit=20` supports tenant-scoped filters: `action` (case-insensitive substring), `entityType`, `entityId`, `actorId`, `from` and `to` (ISO date/time).
+- `GET /audit?page=1&limit=20` supports tenant-scoped filters: `action` (exact match), `entityType`, `entityId`, `actorId`, `from` and `to` (ISO date/time).
 - Audit access remains restricted to owner, admin and finance roles. Tenant scope is always derived from the authenticated active membership.
 - Pagination defaults to 1/20 and caps page size at 100. Invalid or inverted date ranges return `400 INVALID_DATE_RANGE`.
 - Results sort by `createdAt DESC, _id DESC` and return `items,total,page,limit`.
