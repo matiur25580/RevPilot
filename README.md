@@ -13,6 +13,10 @@ React + TypeScript + Vite, Express + TypeScript, MongoDB/Mongoose, validated con
 - Integer minor-unit money values and currency-separated revenue summaries.
 - No client-supplied organization identifier is used to select tenant records.
 
+## API and security references
+- [API reference](docs/API.md)
+- [Security test matrix and prioritized coverage gaps](docs/security-test-matrix.md)
+
 ## Local setup
 Copy .env.example to .env, configure a strong JWT_ACCESS_SECRET, run npm install, start MongoDB, then npm run dev.
 
