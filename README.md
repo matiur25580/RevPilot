@@ -46,3 +46,12 @@ Payment capture, provider webhooks/signature verification, accounting exports, t
 - Add indexes for tenant/time and tenant/entity/time access patterns.
 - Add an audit history workspace with filters, pagination and current-page CSV export.
 - CSV export is limited to the visible page; audit history is operational evidence and is not represented as a legally certified or externally anchored immutable ledger.
+
+
+## Milestone 6 — payment event reconciliation
+
+- Add a finance/admin/owner-only, tenant-scoped review queue for recorded provider payment-event references.
+- Paginate event history deterministically and filter by provider or reconciliation state.
+- Match event invoice references only against invoices in the authenticated organization; classify missing invoices and invoices not marked paid for investigation.
+- Add tenant/time and tenant/invoice/time indexes and a focused reconciliation workspace.
+- This is an internal consistency review of stored references. It does not verify provider webhook signatures, prove settlement, fetch provider ledgers, or replace independent cash reconciliation.
