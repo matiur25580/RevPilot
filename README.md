@@ -37,3 +37,12 @@ Payment capture, provider webhooks/signature verification, accounting exports, t
 - Model a six-month recurring-revenue scenario from current active subscription MRR, normalizing annual plans to monthly equivalents and keeping currencies separate.
 - Allow a bounded monthly retention assumption (50%–100%) and disclose the model's assumptions and limitations.
 - Scores are deterministic heuristics, not trained AI or guaranteed churn predictions. Scenarios are not recognized revenue, financial advice or a forecast guarantee.
+
+
+## Milestone 5 — audit trail and financial governance
+
+- Provide tenant-scoped, role-protected audit history with pagination and filters for action, entity type, entity ID, actor and UTC date range.
+- Order records deterministically by newest timestamp and ID; cap page size at 100 and reject invalid or inverted date ranges.
+- Add indexes for tenant/time and tenant/entity/time access patterns.
+- Add an audit history workspace with filters, pagination and current-page CSV export.
+- CSV export is limited to the visible page; audit history is operational evidence and is not represented as a legally certified or externally anchored immutable ledger.
