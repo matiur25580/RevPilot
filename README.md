@@ -71,6 +71,15 @@ Provider checkout/session creation, provider API calls, accounting exports, tax 
 - Configure `STRIPE_WEBHOOK_SECRET` from Stripe's endpoint signing secret in the runtime secret manager. Leave it unset to disable webhook processing (the endpoint returns a configuration error).
 - This integration does not create Stripe checkout sessions, call Stripe APIs, verify bank settlement, or replace independent cash reconciliation.
 
+## Milestone 8 — webhook delivery operations and retry observability
+
+- Persist a tenant-scoped delivery record for every verified Stripe `invoice.paid` event before invoice processing. Store only normalized event metadata, amount/currency, payload digest, status, attempt count and timestamps; raw webhook payloads are never retained.
+- Track `processing`, `processed`, `mismatch`, `not_applied` and `failed` outcomes, including a bounded machine-readable error code and reconciliation state.
+- Identical Stripe retries increment the attempt counter and resume safe idempotent processing. Reuse of an event ID with a different payload digest, invoice, amount or currency is rejected as a conflict.
+- Expose `GET /webhooks/deliveries?page=1&limit=20&status=failed` to owner/admin/finance roles with tenant scope derived from active membership, deterministic ordering and a 100-record page cap.
+- Add a delivery operations dashboard with status filtering, attempts, payment amount, last-attempt time and processing outcome.
+- The dashboard is observability-only. It does not replay stored payloads or call Stripe APIs; operators retry failed deliveries through Stripe after resolving the underlying issue.
+
 ## Enterprise project guide
 
 ### Product positioning

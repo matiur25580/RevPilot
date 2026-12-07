@@ -63,3 +63,12 @@ No card data is stored and no outbound payment-provider API is called. Stripe in
 - A unique tenant/provider/event index and raw-payload digest make identical retries idempotent; reuse of an event ID with different content is rejected.
 - Configure `STRIPE_WEBHOOK_SECRET` through runtime secret injection. An unset secret disables processing with `503 WEBHOOK_NOT_CONFIGURED`.
 - This implementation is limited to signed Stripe invoice-paid notifications. It does not create payment sessions, call provider APIs, or establish bank settlement.
+
+
+## Webhook delivery operations — Milestone 8
+
+- `WebhookDelivery` is a tenant-scoped inbox/operations record keyed by organization, provider and provider event ID. It stores a SHA-256 digest and normalized invoice/payment metadata only; raw provider payloads and customer details are not retained.
+- Delivery lifecycle states are `processing`, `processed`, `mismatch`, `not_applied` and `failed`. Attempts and last-attempt/processed timestamps make retry behavior observable.
+- A retry is accepted only when event ID, payload digest, invoice ID, amount and currency match the original delivery. Identical retries resume idempotent processing; conflicting reuse returns `409 WEBHOOK_IDEMPOTENCY_CONFLICT`.
+- `GET /webhooks/deliveries?page=1&limit=20&status=failed` is restricted to owner/admin/finance and derives organization scope from the authenticated membership. Results are ordered by last attempt and ID, with a 100-row maximum page size.
+- The dashboard exposes status, attempts and outcomes. It is not a replay engine; failed deliveries should be retried from Stripe after remediation. No outbound Stripe API calls are made.
