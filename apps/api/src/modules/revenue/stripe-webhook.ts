@@ -37,10 +37,13 @@ export async function stripeWebhookHandler(req:Request,res:Response,next:NextFun
    if(inserted)await AuditEvent.create({organizationId,action:"payment.webhook_mismatch",entityType:"Invoice",entityId:invoiceId,metadata:{providerEventId:event.id,reconciliationState:mismatch,receivedAmountMinor:amountPaidMinor,receivedCurrency,expectedAmountMinor:invoice.amountMinor,expectedCurrency:invoice.currency}});
    return res.status(200).json({received:true,applied:false,reconciliationRequired:true,reconciliationState:mismatch,eventId:event.id});
   }
+  let applied=invoice.status==="paid";
   if(invoice.status==="open"){
    const updated=await Invoice.findOneAndUpdate({_id:invoiceId,organizationId,status:"open"},{$set:{status:"paid",paidAt:new Date()}},{new:true});
-   if(updated)await AuditEvent.create({organizationId,action:"invoice.paid_by_webhook",entityType:"Invoice",entityId:invoiceId,metadata:{provider:"stripe",providerEventId:event.id}});
+   if(updated){applied=true;await AuditEvent.create({organizationId,action:"invoice.paid_by_webhook",entityType:"Invoice",entityId:invoiceId,metadata:{provider:"stripe",providerEventId:event.id}});}
+   else {const current=await Invoice.findOne({_id:invoiceId,organizationId}).select("status").lean();applied=current?.status==="paid";}
   }
-  return res.status(200).json({received:true,applied:invoice.status==="open"||invoice.status==="paid",duplicate:!inserted,eventId:event.id});
+  if(!applied&&inserted)await AuditEvent.create({organizationId,action:"payment.webhook_not_applied",entityType:"Invoice",entityId:invoiceId,metadata:{providerEventId:event.id,invoiceStatus:invoice.status}});
+  return res.status(200).json({received:true,applied,duplicate:!inserted,eventId:event.id});
  }catch(error){next(error);}
 }
