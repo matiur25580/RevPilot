@@ -32,3 +32,13 @@ No card data is stored and no external payment provider is called. Provider sett
 - Risk factors: past-due status, trial status, overdue open invoices, active collection case state, and renewal date within 60 days. The score is capped at 100 and categorized as low/medium/high/critical.
 - Forecast assumes no new sales or expansion and applies the selected retention factor each month. It is an operational scenario, not GAAP/IFRS recognized revenue, a guarantee, or financial advice.
 - Both endpoints derive tenant scope from authenticated membership; no client organization identifier is accepted.
+
+
+## Audit trail and financial governance — Milestone 5
+
+- `GET /audit?page=1&limit=20` supports tenant-scoped filters: `action` (case-insensitive substring), `entityType`, `entityId`, `actorId`, `from` and `to` (ISO date/time).
+- Audit access remains restricted to owner, admin and finance roles. Tenant scope is always derived from the authenticated active membership.
+- Pagination defaults to 1/20 and caps page size at 100. Invalid or inverted date ranges return `400 INVALID_DATE_RANGE`.
+- Results sort by `createdAt DESC, _id DESC` and return `items,total,page,limit`.
+- Compound indexes support tenant/time and tenant/entity/time queries. The UI exports only the current page to CSV.
+- Existing audit writes remain append-only through the application API; this is not a database-level tamper-proof ledger or legal certification.
