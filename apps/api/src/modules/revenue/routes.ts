@@ -41,6 +41,7 @@ router.patch("/subscriptions/:id/renewal",auth,roles("owner","admin","finance","
 import {monthlyEquivalent,projectMrr,scoreRetentionRisk} from "./intelligence.logic.js";
 import {normalizeAuditPagination,validAuditDateRange} from "./audit.logic.js";
 import {classifyPaymentEvent} from "./reconciliation.logic.js";
+import {Types} from "mongoose";
 
 router.get("/revenue/intelligence",auth,wrap(async(q,s)=>{const subscriptions=await Subscription.find({organizationId:org(q),status:{$in:["trialing","active","past_due"]}}).select("_id planId customerName customerEmail amountMinor currency status renewalAt").sort({createdAt:-1}).limit(500).lean();const ids=subscriptions.map(v=>v._id);const [plans,invoices,cases]=await Promise.all([Plan.find({organizationId:org(q)}).select("_id interval").lean(),Invoice.find({organizationId:org(q),subscriptionId:{$in:ids},status:"open",dueAt:{$lt:new Date()}}).select("_id subscriptionId").lean(),CollectionCase.find({organizationId:org(q),invoiceId:{$in:await Invoice.find({organizationId:org(q),subscriptionId:{$in:ids}}).distinct("_id")},status:{$nin:["resolved","closed"]}}).select("invoiceId status").lean()]);const planMap=new Map(plans.map(p=>[String(p._id),p.interval]));const invoiceCounts=new Map<string,number>();for(const i of invoices){const key=String(i.subscriptionId);invoiceCounts.set(key,(invoiceCounts.get(key)??0)+1);}const invoiceToSub=new Map((await Invoice.find({organizationId:org(q),subscriptionId:{$in:ids}}).select("_id subscriptionId").lean()).map(i=>[String(i._id),String(i.subscriptionId)]));const caseStatuses=new Map<string,string[]>();for(const c of cases){const key=invoiceToSub.get(String(c.invoiceId));if(key)caseStatuses.set(key,[...(caseStatuses.get(key)??[]),c.status]);}const now=new Date();const items=subscriptions.map(v=>{const id=String(v._id),days=v.renewalAt?Math.ceil((new Date(v.renewalAt).getTime()-now.getTime())/86400000):null;const {score,level,factors}=scoreRetentionRisk({status:v.status,overdueInvoiceCount:invoiceCounts.get(id)??0,collectionStatuses:caseStatuses.get(id)??[],daysToRenewal:days});return {subscriptionId:id,customerName:v.customerName,customerEmail:v.customerEmail,status:v.status,amountMinor:v.amountMinor,currency:v.currency,billingInterval:planMap.get(String(v.planId))??"month",renewalAt:v.renewalAt??null,daysToRenewal:days,riskScore:score,riskLevel:level,factors};}).sort((a,b)=>b.riskScore-a.riskScore);return s.json({modelVersion:"deterministic-retention-v1",basis:"Explainable operational heuristics from tenant subscription status, overdue invoices, collection case state and scheduled renewal dates; not a trained model or guaranteed churn prediction",items});}));
 router.get("/revenue/forecast",auth,wrap(async(q,s)=>{const months=Math.min(12,Math.max(1,Number(q.query.months)||6)),retentionRate=Math.min(1,Math.max(0.5,Number(q.query.retentionRate)||0.95));const subs=await Subscription.find({organizationId:org(q),status:"active"}).select("planId amountMinor currency").lean();const plans=await Plan.find({organizationId:org(q),_id:{$in:subs.map(v=>v.planId)}}).select("_id interval").lean();const intervalMap=new Map(plans.map(p=>[String(p._id),p.interval]));const base:Record<string,number>={};for(const sub of subs){const interval=intervalMap.get(String(sub.planId))??"month";base[sub.currency]=(base[sub.currency]??0)+monthlyEquivalent(sub.amountMinor,interval as "month"|"year");}const byCurrency=Object.fromEntries(Object.entries(base).map(([currency,baseMrrMinor])=>[currency,{baseMrrMinor,projections:projectMrr(baseMrrMinor,retentionRate,months)}]));return s.json({asOf:new Date().toISOString(),months,retentionRate,assumption:"No new sales or expansion; active subscription MRR is reduced by the selected constant monthly retention factor. Currency totals remain separate. This is a scenario, not recognized revenue or a forecast guarantee.",byCurrency});}));
@@ -49,19 +50,16 @@ router.get("/reconciliation/events",auth,roles("owner","admin","finance"),wrap(a
  const page=Math.max(1,Number(q.query.page)||1),limit=Math.min(100,Math.max(1,Number(q.query.limit)||20));
  const filter:Record<string,unknown>={organizationId:org(q)};
  if(typeof q.query.provider==="string"&&q.query.provider.trim())filter.provider=q.query.provider.trim().slice(0,80);
- const events=await PaymentEvent.find(filter).sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).lean();
- const total=await PaymentEvent.countDocuments(filter);
- const invoiceIds=events.map(v=>v.invoiceId);
- const invoices=await Invoice.find({organizationId:org(q),_id:{$in:invoiceIds}}).select("_id invoiceNumber status amountMinor currency").lean();
- const invoiceMap=new Map(invoices.map(v=>[String(v._id),v]));
- const items=events.map(event=>{
-  const invoice=invoiceMap.get(String(event.invoiceId))??null;
-  const reconciliationState=classifyPaymentEvent(invoice);
-  return {_id:String(event._id),provider:event.provider,providerEventId:event.providerEventId,eventType:event.eventType,invoiceId:String(event.invoiceId),createdAt:event.createdAt,reconciliationState,...(invoice?{invoice:{invoiceNumber:invoice.invoiceNumber,status:invoice.status,amountMinor:invoice.amountMinor,currency:invoice.currency}}:{})};
- });
  const state=typeof q.query.state==="string"?q.query.state:"";
- const filtered=state?items.filter(v=>v.reconciliationState===state):items;
- return s.json({items:filtered,total:state?filtered.length:total,page,limit});
+ if(state&&!["matched","invoice_not_found","invoice_not_paid"].includes(state))return s.status(400).json({error:{code:"INVALID_RECONCILIATION_STATE",message:"Unsupported reconciliation state"}});
+ const pipeline:any[]=[
+  {$match:filter},
+  {$lookup:{from:Invoice.collection.name,let:{invoiceId:"$invoiceId"},pipeline:[{$match:{$expr:{$and:[{$eq:["$_id","$$invoiceId"]},{$eq:["$organizationId",new Types.ObjectId(org(q))]}]}}},{$project:{invoiceNumber:1,status:1,amountMinor:1,currency:1}}],as:"invoice"}},
+  {$addFields:{invoice:{$arrayElemAt:["$invoice",0]},reconciliationState:{$switch:{branches:[{case:{$eq:[{$size:"$invoice"},0]},then:"invoice_not_found"},{case:{$eq:[{$arrayElemAt:["$invoice.status",0]},"paid"]},then:"matched"}],default:"invoice_not_paid"}}}},
+  ...(state?[{$match:{reconciliationState:state}}]:[]),
+  {$facet:{items:[{$sort:{createdAt:-1,_id:-1}},{$skip:(page-1)*limit},{$limit:limit},{$project:{_id:1,provider:1,providerEventId:1,eventType:1,invoiceId:1,createdAt:1,reconciliationState:1,invoice:1}}],metadata:[{$count:"total"}]}}
+ ];
+ const [result]=await PaymentEvent.aggregate(pipeline);
+ return s.json({items:result?.items??[],total:result?.metadata?.[0]?.total??0,page,limit});
 }));
-
 export {router as revenueRouter};
