@@ -28,7 +28,7 @@ export async function stripeWebhookHandler(req:Request,res:Response,next:NextFun
   let delivery=await WebhookDelivery.findOne(identity);
   if(delivery){
    if(!sameWebhookDelivery(delivery,incoming))return res.status(409).json({error:{code:"WEBHOOK_IDEMPOTENCY_CONFLICT",message:"The event identifier was previously recorded with different contents"}});
-   delivery=await WebhookDelivery.findOneAndUpdate(identity,{$set:{status:"processing",lastAttemptAt:new Date(),lastErrorCode:undefined,processedAt:undefined,reconciliationState:undefined},$inc:{attempts:1}},{new:true});
+   delivery=await WebhookDelivery.findOneAndUpdate(identity,{$set:{status:"processing",lastAttemptAt:new Date()},$unset:{lastErrorCode:1,processedAt:1,reconciliationState:1},$inc:{attempts:1}},{new:true});
   }else{
    try{delivery=await WebhookDelivery.create({...identity,eventType:event.type,invoiceId,payloadDigest,amountPaidMinor,currency:receivedCurrency,status:"processing",attempts:1,lastAttemptAt:new Date()});}
    catch(error){
