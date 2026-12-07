@@ -35,7 +35,7 @@ export async function stripeWebhookHandler(req:Request,res:Response,next:NextFun
     if((error as {code?:number})?.code!==11000)throw error;
     delivery=await WebhookDelivery.findOne(identity);
     if(!delivery||!sameWebhookDelivery(delivery,incoming))return res.status(409).json({error:{code:"WEBHOOK_IDEMPOTENCY_CONFLICT",message:"The event identifier was previously recorded with different contents"}});
-    delivery=await WebhookDelivery.findOneAndUpdate(identity,{$set:{status:"processing",lastAttemptAt:new Date(),lastErrorCode:undefined,processedAt:undefined,reconciliationState:undefined},$inc:{attempts:1}},{new:true});
+    delivery=await WebhookDelivery.findOneAndUpdate(identity,{$set:{status:"processing",lastAttemptAt:new Date()},$unset:{lastErrorCode:1,processedAt:1,reconciliationState:1},$inc:{attempts:1}},{new:true});
    }
   }
   if(!delivery)throw new Error("Unable to establish webhook delivery record");
