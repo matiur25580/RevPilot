@@ -20,7 +20,7 @@ router.get("/audit",auth,roles("owner","admin","finance"),wrap(async(q,s)=>{
  const from=q.query.from?new Date(String(q.query.from)):undefined,to=q.query.to?new Date(String(q.query.to)):undefined;
  if(!validAuditDateRange(from,to))return s.status(400).json({error:{code:"INVALID_DATE_RANGE",message:"Audit date range must be valid and from must not be after to"}});
  const filter:Record<string,unknown>={organizationId:org(q)};
- if(typeof q.query.action==="string"&&q.query.action.trim())filter.action={$regex:q.query.action.trim().slice(0,100).replace(/[.*+?^${}()|[\]\\]/g,"\\router.get("/audit",auth,roles("owner","admin","finance"),wrap(async(q,s)=>s.json({items:await AuditEvent.find({organizationId:org(q)}).sort({createdAt:-1}).limit(100).lean()})));"),$options:"i"};
+ if(typeof q.query.action==="string"&&q.query.action.trim())filter.action=q.query.action.trim().slice(0,100);
  if(typeof q.query.entityType==="string"&&q.query.entityType.trim())filter.entityType=q.query.entityType.trim().slice(0,80);
  if(typeof q.query.entityId==="string"&&q.query.entityId.trim())filter.entityId=q.query.entityId.trim().slice(0,120);
  if(typeof q.query.actorId==="string"&&q.query.actorId.trim())filter.actorId=q.query.actorId.trim();
