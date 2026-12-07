@@ -55,3 +55,58 @@ Payment capture, provider webhooks/signature verification, accounting exports, t
 - Match event invoice references only against invoices in the authenticated organization; classify missing invoices and invoices not marked paid for investigation.
 - Add tenant/time and tenant/invoice/time indexes and a focused reconciliation workspace.
 - This is an internal consistency review of stored references. It does not verify provider webhook signatures, prove settlement, fetch provider ledgers, or replace independent cash reconciliation.
+
+
+---
+
+## Enterprise project guide
+
+### Product positioning
+Subscription businesses coordinate account and subscription operations, invoicing references, collections, renewals, explainable retention signals and revenue scenarios.
+
+### Capability map
+- Revenue operations overview
+- Customer and account portfolio
+- Subscription lifecycle workspace
+- Invoice and receivables register
+- Collections case queue
+- Renewal pipeline planner
+- Retention risk explanation
+- Revenue scenario modeling
+- Expansion opportunity tracker
+- Customer health review
+- Forecast assumptions workspace
+- Revenue audit and reporting
+
+### Architecture and engineering approach
+Build on the repository's existing React, TypeScript, Express and MongoDB/Mongoose foundation. Keep domain rules and authorization in the API, validate untrusted input at boundaries, and preserve tenant scope and auditable workflow decisions where implemented.
+
+### Security and operational guidance
+- Keep production secrets outside source control; use managed secret injection and HTTPS.
+- Apply least privilege, bounded pagination, validated lifecycle transitions and server-side authorization.
+- Treat the frontend as a user-experience layer, not a security boundary.
+- The feature and integration boundaries documented in the milestone notes remain authoritative.
+
+### Quality gates
+Run the repository's documented typecheck, test, lint/format and build commands before release. Verify CI against the exact commit being reviewed.
+
+### Industry-aligned roadmap candidates
+Potential future investments include SSO/MFA, lifecycle-based provisioning, event-driven integrations with retry/idempotency contracts, richer observability and service objectives, accessibility verification, retention controls, recovery exercises and threat-model review. These are candidates, not claims of delivered functionality.
+
+## Illustrative dashboard gallery
+The 12 dashboard concepts below are arranged in a **single vertical column**. All records, counts and chart values are fictional sample data. These are illustrative mockups, not captured product screenshots, live metrics or proof that every pictured workflow is implemented.
+
+![RevPilot — 12 illustrative dashboard concepts](docs/assets/dashboard-gallery.svg)
+
+1. **Revenue operations overview** — A concept view showing the workflow context, operational signals and review priorities for revenue operations overview.
+2. **Customer and account portfolio** — A concept view showing the workflow context, operational signals and review priorities for customer and account portfolio.
+3. **Subscription lifecycle workspace** — A concept view showing the workflow context, operational signals and review priorities for subscription lifecycle workspace.
+4. **Invoice and receivables register** — A concept view showing the workflow context, operational signals and review priorities for invoice and receivables register.
+5. **Collections case queue** — A concept view showing the workflow context, operational signals and review priorities for collections case queue.
+6. **Renewal pipeline planner** — A concept view showing the workflow context, operational signals and review priorities for renewal pipeline planner.
+7. **Retention risk explanation** — A concept view showing the workflow context, operational signals and review priorities for retention risk explanation.
+8. **Revenue scenario modeling** — A concept view showing the workflow context, operational signals and review priorities for revenue scenario modeling.
+9. **Expansion opportunity tracker** — A concept view showing the workflow context, operational signals and review priorities for expansion opportunity tracker.
+10. **Customer health review** — A concept view showing the workflow context, operational signals and review priorities for customer health review.
+11. **Forecast assumptions workspace** — A concept view showing the workflow context, operational signals and review priorities for forecast assumptions workspace.
+12. **Revenue audit and reporting** — A concept view showing the workflow context, operational signals and review priorities for revenue audit and reporting.
