@@ -50,13 +50,13 @@ router.get("/reconciliation/events",auth,roles("owner","admin","finance"),wrap(a
  const filter:Record<string,unknown>={organizationId:org(q)};
  if(typeof q.query.provider==="string"&&q.query.provider.trim())filter.provider=q.query.provider.trim().slice(0,80);
  const state=typeof q.query.state==="string"?q.query.state:"";
- if(state&&!["matched","invoice_not_found","invoice_not_paid"].includes(state))return s.status(400).json({error:{code:"INVALID_RECONCILIATION_STATE",message:"Unsupported reconciliation state"}});
+ if(state&&!["matched","invoice_not_found","invoice_not_paid","amount_mismatch","currency_mismatch"].includes(state))return s.status(400).json({error:{code:"INVALID_RECONCILIATION_STATE",message:"Unsupported reconciliation state"}});
  const pipeline:any[]=[
   {$match:filter},
   {$lookup:{from:Invoice.collection.name,let:{invoiceId:"$invoiceId"},pipeline:[{$match:{$expr:{$and:[{$eq:["$_id","$$invoiceId"]},{$eq:["$organizationId",new Types.ObjectId(org(q))]}]}}},{$project:{invoiceNumber:1,status:1,amountMinor:1,currency:1}}],as:"invoice"}},
-  {$addFields:{invoice:{$arrayElemAt:["$invoice",0]},reconciliationState:{$switch:{branches:[{case:{$eq:[{$size:"$invoice"},0]},then:"invoice_not_found"},{case:{$eq:[{$arrayElemAt:["$invoice.status",0]},"paid"]},then:"matched"}],default:"invoice_not_paid"}}}},
+  {$addFields:{invoice:{$arrayElemAt:["$invoice",0]},reconciliationState:{$switch:{branches:[{case:{$eq:[{$size:"$invoice"},0]},then:"invoice_not_found"},{case:{$and:[{$ne:[{$ifNull:["$amountPaidMinor",null]},null]},{$ne:["$amountPaidMinor",{$arrayElemAt:["$invoice.amountMinor",0]}]}]},then:"amount_mismatch"},{case:{$and:[{$ne:[{$ifNull:["$currency",null]},null]},{$ne:["$currency",{$arrayElemAt:["$invoice.currency",0]}]}]},then:"currency_mismatch"},{case:{$eq:[{$arrayElemAt:["$invoice.status",0]},"paid"]},then:"matched"}],default:"invoice_not_paid"}}}},
   ...(state?[{$match:{reconciliationState:state}}]:[]),
-  {$facet:{items:[{$sort:{createdAt:-1,_id:-1}},{$skip:(page-1)*limit},{$limit:limit},{$project:{_id:1,provider:1,providerEventId:1,eventType:1,invoiceId:1,createdAt:1,reconciliationState:1,invoice:1}}],metadata:[{$count:"total"}]}}
+  {$facet:{items:[{$sort:{createdAt:-1,_id:-1}},{$skip:(page-1)*limit},{$limit:limit},{$project:{_id:1,provider:1,providerEventId:1,eventType:1,invoiceId:1,amountPaidMinor:1,currency:1,createdAt:1,reconciliationState:1,invoice:1}}],metadata:[{$count:"total"}]}}
  ];
  const [result]=await PaymentEvent.aggregate(pipeline);
  return s.json({items:result?.items??[],total:result?.metadata?.[0]?.total??0,page,limit});
